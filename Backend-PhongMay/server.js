@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const db = require('./config/db');
@@ -37,8 +38,18 @@ const scheduleRoutes = require('./routes/schedule.routes');
 
 app.use('/api/schedule', scheduleRoutes);
 
+// Category endpoints (Lớp, Thiết bị)
+const categoryController = require('./src/controllers/category.controller');
+app.get('/api/lop-hoc', categoryController.getLopHoc);
+app.post('/api/lop-hoc', categoryController.addLopHoc);
+app.put('/api/lop-hoc/:id', categoryController.updateLopHoc);
+app.delete('/api/lop-hoc/:id', categoryController.deleteLopHoc);
 
-const PORT = 3000;
+app.get('/api/thiet-bi', categoryController.getThietBi);
+app.post('/api/thiet-bi', categoryController.addThietBi);
+
+
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server API đang chạy tại http://localhost:${PORT}`);
 });

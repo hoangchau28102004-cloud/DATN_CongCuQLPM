@@ -31,9 +31,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final response = await ApiService.post('/auth/login', {
-        'username': username,
-        'password': password,
+      // Backend exposes POST /api/login (ApiService.baseUrl already includes /api)
+      final response = await ApiService.post('/login', {
+        'tai_khoan': username,
+        'mat_khau': password,
       });
 
       if (!mounted) return;
@@ -88,9 +89,13 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
       } else {
-        final msg = response.body.isNotEmpty
-            ? response.body
-            : 'Đăng nhập thất bại';
+        String msg = 'Đăng nhập thất bại';
+        try {
+          final Map<String, dynamic> body = jsonDecode(response.body);
+          msg = body['message']?.toString() ?? response.body.toString();
+        } catch (_) {
+          if (response.body.isNotEmpty) msg = response.body;
+        }
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(msg)));

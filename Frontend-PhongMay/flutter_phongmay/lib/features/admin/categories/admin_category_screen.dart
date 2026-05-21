@@ -1,5 +1,6 @@
 // File: lib/features/admin/categories/admin_category_screen.dart
 import 'package:flutter/material.dart';
+import '../../../core/services/api_service.dart';
 
 class AdminCategoryScreen extends StatefulWidget {
   const AdminCategoryScreen({Key? key}) : super(key: key);
@@ -10,13 +11,39 @@ class AdminCategoryScreen extends StatefulWidget {
 
 class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
   final Color primaryNavy = const Color(0xFF1D357A);
-  
-  // Dữ liệu giả lập cho Tab Thiết Bị
-  final List<Map<String, dynamic>> _mockThietBi = [
-    {'id': 1, 'ten_tb': 'Chuột máy tính Logitech', 'so_luong_tong': 20, 'so_luong_con': 15},
-    {'id': 2, 'ten_tb': 'Bàn phím cơ DareU', 'so_luong_tong': 10, 'so_luong_con': 8},
-    {'id': 3, 'ten_tb': 'Cáp chuyển đổi HDMI - VGA', 'so_luong_tong': 30, 'so_luong_con': 20},
-  ];
+
+  // Dữ liệu lấy từ API
+  List<Map<String, dynamic>> _thietBi = [];
+  List<Map<String, dynamic>> _lopHoc = [];
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() => _loading = true);
+    try {
+      final res1 = await ApiService.get('/thiet-bi');
+      if (res1.statusCode == 200) {
+        final body = ApiService.decodeBody(res1);
+        if (body != null && body['success'] == true) {
+          _thietBi = List<Map<String, dynamic>>.from(body['data']);
+        }
+      }
+
+      final res2 = await ApiService.get('/lop-hoc');
+      if (res2.statusCode == 200) {
+        final body = ApiService.decodeBody(res2);
+        if (body != null && body['success'] == true) {
+          _lopHoc = List<Map<String, dynamic>>.from(body['data']);
+        }
+      }
+    } catch (_) {}
+    setState(() => _loading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +52,10 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF4F5F9),
         appBar: AppBar(
-          title: const Text('Quản Lý Danh Mục Cơ Bản', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          title: const Text(
+            'Quản Lý Danh Mục Cơ Bản',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
           backgroundColor: primaryNavy,
           elevation: 0,
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
@@ -46,12 +76,30 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
           padding: const EdgeInsets.all(24.0),
           child: TabBarView(
             children: [
-              // Tab 1: Quản lý Thiết Bị (Ví dụ chi tiết)
-              _buildCategoryTab('Thiết Bị', 'Tên thiết bị', _mockThietBi),
-              // Tab 2, 3, 4: Giao diện tương tự cho Lớp, Môn, Ca học
-              const Center(child: Text('Giao diện Quản lý Lớp học (Tương tự Thiết bị)')),
-              const Center(child: Text('Giao diện Quản lý Môn học (Tương tự Thiết bị)')),
-              const Center(child: Text('Giao diện Quản lý Ca học (Tương tự Thiết bị)')),
+              // Tab 1: Quản lý Thiết Bị
+              _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _buildCategoryTab('Thiết Bị', 'Tên thiết bị', _thietBi),
+              // Tab 2: Lớp học
+              _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: ListView.builder(
+                        itemCount: _lopHoc.length,
+                        itemBuilder: (context, index) {
+                          final item = _lopHoc[index];
+                          return ListTile(title: Text(item['ma_lop'] ?? ''));
+                        },
+                      ),
+                    ),
+              // Tab 3,4: placeholder for Mon Hoc and Ca Hoc (can be implemented similarly)
+              const Center(
+                child: Text('Giao diện Quản lý Môn học (chưa có API)'),
+              ),
+              const Center(
+                child: Text('Giao diện Quản lý Ca học (chưa có API)'),
+              ),
             ],
           ),
         ),
@@ -60,7 +108,11 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
   }
 
   // Hàm xây dựng khung giao diện chung cho từng Tab
-  Widget _buildCategoryTab(String categoryName, String columnLabel, List<Map<String, dynamic>> data) {
+  Widget _buildCategoryTab(
+    String categoryName,
+    String columnLabel,
+    List<Map<String, dynamic>> data,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -70,17 +122,25 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryNavy,
-              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.zero,
+              ),
             ),
             onPressed: () {
               // TODO: Hiện Popup thêm mới
             },
             icon: const Icon(Icons.add, color: Colors.white),
-            label: Text('Thêm $categoryName', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            label: Text(
+              'Thêm $categoryName',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 16),
-        
+
         // Bảng dữ liệu vuông vức
         Expanded(
           child: Container(
@@ -91,25 +151,57 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
             ),
             child: SingleChildScrollView(
               child: DataTable(
-                headingRowColor: MaterialStateProperty.all(Colors.grey.shade100),
+                headingRowColor: MaterialStateProperty.all(
+                  Colors.grey.shade100,
+                ),
                 columns: [
-                  const DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text(columnLabel, style: const TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('Tổng số lượng', style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('Thao tác', style: TextStyle(fontWeight: FontWeight.bold))),
+                  const DataColumn(
+                    label: Text(
+                      'ID',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      columnLabel,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const DataColumn(
+                    label: Text(
+                      'Tổng số lượng',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const DataColumn(
+                    label: Text(
+                      'Thao tác',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ],
                 rows: data.map((item) {
-                  return DataRow(cells: [
-                    DataCell(Text(item['id'].toString())),
-                    DataCell(Text(item['ten_tb'])),
-                    DataCell(Text(item['so_luong_tong'].toString())),
-                    DataCell(Row(
-                      children: [
-                        IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () {}),
-                        IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () {}),
-                      ],
-                    )),
-                  ]);
+                  return DataRow(
+                    cells: [
+                      DataCell(Text(item['id'].toString())),
+                      DataCell(Text(item['ten_tb'])),
+                      DataCell(Text(item['so_luong_tong'].toString())),
+                      DataCell(
+                        Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit, color: Colors.blue),
+                              onPressed: () {},
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () {},
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
                 }).toList(),
               ),
             ),
